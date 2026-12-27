@@ -8,7 +8,7 @@ class Body {
         this.pos = {x: x, y: y}
         this.vel = {x: vx, y: vy}
         this.acc = {x: 0, y: 0}
-        this.radius = 10
+        this.radius = 5
         this.color = "white"
         this.mass = 1
     }
@@ -24,6 +24,9 @@ class Body {
         
         this.pos.x += this.vel.x * dt
         this.pos.y += this.vel.y * dt
+
+        this.acc.x = 0
+        this.acc.y = 0
     }
     applyForce(x, y) {
         this.acc.x += x / this.mass
@@ -36,9 +39,36 @@ function attract(b1, b2) {
     var dist = Math.hypot(vect.x, vect.y)
     if (dist !== 0) {
         var norm = {x: vect.x / dist, y: vect.y / dist}
-        var force = (1000 * b1.mass * b2.mass) / (dist * dist)
+        var force = (40000 * b1.mass * b2.mass) / (dist * dist)
         b1.applyForce(norm.x * force, norm.y * force)
         b2.applyForce(norm.x * -force, norm.y * -force)
+    }
+}
+
+function collide(b1, b2) {
+    var vect = {x: b2.pos.x - b1.pos.x, y: b2.pos.y - b1.pos.y}
+    var dist = Math.hypot(vect.x, vect.y)
+    if (dist <= b1.radius + b2.radius && dist !== 0) {
+        var invM1 = 1 / b1.mass
+        var invM2 = 1 / b2.mass
+        var totalM = invM1 + invM2
+        var overlap = b1.radius + b2.radius - dist
+        var corr = overlap / totalM
+        var norm = {x: vect.x / dist, y: vect.y / dist}
+        var rvel = {x: b2.vel.x - b1.vel.x, y: b2.vel.y - b1.vel.y}
+        var dot = norm.x * rvel.x + norm.y * rvel.y
+        var e = 0.3
+        var impulse = -(1 + e) * dot / totalM
+
+        b1.pos.x -= norm.x * corr * invM1
+        b1.pos.y -= norm.y * corr * invM1
+        b2.pos.x += norm.x * corr * invM2
+        b2.pos.y += norm.y * corr * invM2
+
+        b1.vel.x -= impulse * norm.x / b1.mass
+        b1.vel.y -= impulse * norm.y / b1.mass
+        b2.vel.x += impulse * norm.x / b2.mass
+        b2.vel.y += impulse * norm.y / b2.mass
     }
 }
 
@@ -67,6 +97,11 @@ function animate(t) {
         for (var i = 0; i < bodies.length; i++) {
             for (var j = i; j < bodies.length; j++) {
                 attract(bodies[i], bodies[j])
+            }
+        }
+        for (var i = 0; i < bodies.length; i++) {
+            for (var j = i; j < bodies.length; j++) {
+                collide(bodies[i], bodies[j])
             }
         }
         bodies.forEach(body => {
