@@ -10,6 +10,7 @@ class Body {
         this.acc = {x: 0, y: 0}
         this.radius = 10
         this.color = "white"
+        this.mass = 1
     }
     draw() {
         c.beginPath()
@@ -23,6 +24,21 @@ class Body {
         
         this.pos.x += this.vel.x * dt
         this.pos.y += this.vel.y * dt
+    }
+    applyForce(x, y) {
+        this.acc.x += x / this.mass
+        this.acc.y += y / this.mass
+    }
+}
+
+function attract(b1, b2) {
+    var vect = {x: b2.pos.x - b1.pos.x, y: b2.pos.y - b1.pos.y}
+    var dist = Math.hypot(vect.x, vect.y)
+    if (dist !== 0) {
+        var norm = {x: vect.x / dist, y: vect.y / dist}
+        var force = (1000 * b1.mass * b2.mass) / (dist * dist)
+        b1.applyForce(norm.x * force, norm.y * force)
+        b2.applyForce(norm.x * -force, norm.y * -force)
     }
 }
 
@@ -48,6 +64,11 @@ function animate(t) {
 
     while (accumelator >= targetDt) {
         accumelator -= targetDt
+        for (var i = 0; i < bodies.length; i++) {
+            for (var j = i; j < bodies.length; j++) {
+                attract(bodies[i], bodies[j])
+            }
+        }
         bodies.forEach(body => {
             body.update(targetDt)
         })
