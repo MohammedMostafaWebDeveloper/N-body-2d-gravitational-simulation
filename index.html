@@ -8,6 +8,29 @@
 </head>
 <body>
     <canvas></canvas>
+    <div id="tools">
+        <div id="new">
+            <div class="tool">
+                <label>Mass :</label>
+                <input type="range" id="mass" min="1" max="500" value="50">
+            </div>
+            <hr>
+            <div class="tool">
+                <label>Color :</label>
+                <input type="color" id="color" value="#ffffff">
+            </div>
+        </div>
+        <div id="controls">
+            <div class="tool">
+                <label>Tail length :</label>
+                <input type="range" id="tail_length" min="0" max="200" value="50">
+            </div>
+            <div class="tool">
+                <label>Tail thickness :</label>
+                <input type="range" id="tail_thickness" min="1" max="10" value="1">
+            </div>
+        </div>
+    </div>
     <script src="index.js"></script>
 </body>
 </html>

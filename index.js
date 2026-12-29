@@ -3,20 +3,37 @@ canvas.width = innerWidth
 canvas.height = innerHeight
 var c = canvas.getContext("2d")
 
+var dragging = false
+
+var pos = {x: undefined, y: undefined}
+var pos0 = {x: undefined, y: undefined}
+
 class Body {
-    constructor(x, y, vx, vy) {
+    constructor(x, y, vx, vy, color, mass) {
         this.pos = {x: x, y: y}
         this.vel = {x: vx, y: vy}
         this.acc = {x: 0, y: 0}
-        this.radius = 5
-        this.color = "white"
-        this.mass = 1
+        this.radius = Math.cbrt(mass) * 5
+        this.color = color
+        this.mass = mass
+        this.tail = []
     }
     draw() {
         c.beginPath()
         c.arc(this.pos.x, this.pos.y, this.radius, 0, Math.PI * 2, false)
         c.fillStyle = this.color
         c.fill()
+    }
+    drawTail() {
+        c.beginPath()
+        c.moveTo(this.pos.x, this.pos.y)
+        for (var i = 0; i < this.tail.length; i++) {
+            c.lineTo(this.tail[i].x, this.tail[i].y)
+        }
+        c.strokeStyle = this.color
+        c.lineWidth = parseInt(document.querySelector("#tail_thickness").value)
+        c.lineCap = "round"
+        c.stroke()
     }
     update(dt) {
         this.vel.x += this.acc.x * dt
@@ -27,6 +44,11 @@ class Body {
 
         this.acc.x = 0
         this.acc.y = 0
+
+        this.tail.unshift({x: this.pos.x, y: this.pos.y})
+        while (this.tail.length > parseInt(document.querySelector("#tail_length").value)) {
+            this.tail.pop()
+        }
     }
     applyForce(x, y) {
         this.acc.x += x / this.mass
@@ -74,8 +96,28 @@ function collide(b1, b2) {
 
 var bodies = []
 
-window.addEventListener("click", (e) => {
-    bodies.push(new Body(e.clientX, e.clientY, 0, 0))
+canvas.addEventListener("mousedown", (e) => {
+    dragging = true
+    pos0.x = e.clientX
+    pos0.y = e.clientY
+    pos.x = pos0.x
+    pos.y = pos0.y
+})
+
+window.addEventListener("mousemove", (e) => {
+    if (dragging) {
+        pos.x = e.clientX
+        pos.y = e.clientY
+    }
+})
+
+window.addEventListener("mouseup", () => {
+    if (dragging == false) {
+        return
+    }
+    dragging = false
+    var vect = {x: pos0.x - pos.x, y: pos0.y - pos.y}
+    bodies.push(new Body(pos0.x, pos0.y, vect.x, vect.y, document.querySelector("#color").value, parseInt(document.querySelector("#mass").value)))
 })
 
 var accumelator = 0
@@ -91,6 +133,14 @@ function animate(t) {
     accumelator += dt
     requestAnimationFrame(animate)
     c.clearRect(0, 0, canvas.width, canvas.height)
+
+    if (dragging) {
+        c.beginPath()
+        c.moveTo(pos0.x, pos0.y)
+        c.lineTo(pos.x, pos.y)
+        c.strokeStyle = "white"
+        c.stroke()
+    }
 
     while (accumelator >= targetDt) {
         accumelator -= targetDt
@@ -108,6 +158,9 @@ function animate(t) {
             body.update(targetDt)
         })
     }
+    bodies.forEach(body => {
+        body.drawTail()
+    })
     bodies.forEach(body => {
         body.draw()
     })
